@@ -56,16 +56,32 @@ def build_srt(segments, subtitle_name, output_dir='tests/subtitles'):
 
 
 def build_translation(subtitle_path, target_language):
-    source_path = Path(subtitle_path)
-    translated_subtitle_path = source_path.with_name(f"{source_path.stem}_{target_language}{source_path.suffix}")
+    # делаем имя нового файла, например video_eng.srt
+    p = Path(subtitle_path)
+    name = p.stem + "_" + target_language + p.suffix
+    new_path = p.with_name(name)
 
-    with open(source_path, "r", encoding="utf-8") as source:
-        translation_result = translate(subtitle_path, target_language)
-        with open(translated_subtitle_path, "w", encoding="utf-8") as output:
-            for subtitle_index, block in enumerate(source.read().strip().split('\n\n')):
-                block = block.splitlines()
-                text = translation_result["subtitles"][subtitle_index]["text"]
-                subtitle_block = f"{block[0]}\n{block[1]}\n{text}\n\n"
-                output.write(subtitle_block)
+    # получаем перевод
+    result = translate(subtitle_path, target_language)
+    translated = result["subtitles"]
 
-    return translated_subtitle_path
+    # читаем старый файл
+    f = open(subtitle_path, "r", encoding="utf-8")
+    data = f.read()
+    f.close()
+
+    blocks = data.strip().split("\n\n")
+
+    # записываем новый файл
+    out = open(new_path, "w", encoding="utf-8")
+    i = 0
+    for block in blocks:
+        lines = block.splitlines()
+        # print(lines)
+        out.write(lines[0] + "\n")
+        out.write(lines[1] + "\n")
+        out.write(translated[i]["text"] + "\n\n")
+        i = i + 1
+    out.close()
+
+    return new_path
